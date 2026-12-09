@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Bir sorum var 💛</title>
+<meta name="claude:search" content="Buluşma daveti soran eğlenceli bir sayfa. Evet butonuna basılabiliyor, Hayır butonu imleçten kaçıyor. Arka planda bolca sarman kedi ve golden köpek çizimi uçuşuyor.">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: linear-gradient(160deg, #fff4e0 0%, #ffe3c2 50%, #ffd6d6 100%);
+    display: flex; align-items: center; justify-content: center;
+    touch-action: none;
+  }
+  .floater { position: fixed; pointer-events: none; opacity: .9; animation: float linear infinite; z-index: 0; }
+  @keyframes float {
+    0%   { transform: translateY(0) rotate(-8deg); }
+    50%  { transform: translateY(-25px) rotate(8deg); }
+    100% { transform: translateY(0) rotate(-8deg); }
+  }
+  .card {
+    position: relative; z-index: 1;
+    background: rgba(255,255,255,.88);
+    border-radius: 28px; padding: 36px 40px 44px;
+    box-shadow: 0 20px 50px rgba(200,110,40,.25);
+    text-align: center; max-width: 92vw;
+  }
+  .pets { display: flex; justify-content: center; gap: 18px; margin-bottom: 14px; }
+  .pets svg { width: 90px; height: 90px; animation: bob 1.6s ease-in-out infinite; }
+  .pets svg:nth-child(2) { animation-delay: .8s; }
+  @keyframes bob { 50% { transform: translateY(-8px); } }
+  h1 { font-size: clamp(24px, 5vw, 38px); color: #b5541c; margin-bottom: 28px; line-height: 1.25; }
+  .buttons { display: flex; justify-content: center; gap: 24px; min-height: 64px; }
+  button {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 22px; font-weight: 700; border: none; border-radius: 40px;
+    padding: 12px 26px 12px 14px; cursor: pointer; font-family: inherit;
+  }
+  button svg { width: 40px; height: 40px; }
+  #yes { background: #f0a830; color: #fff; box-shadow: 0 6px 0 #c47f12; transition: transform .15s; }
+  #yes:hover { transform: scale(1.08); }
+  #yes:active { transform: translateY(4px); box-shadow: 0 2px 0 #c47f12; }
+  #no { background: #e86a2c; color: #fff; box-shadow: 0 6px 0 #b04815; transition: left .18s ease-out, top .18s ease-out; z-index: 10; }
+  #no.running { position: fixed; }
+  #done { display: none; }
+  #done h1 { margin-bottom: 10px; }
+  #done p { font-size: 20px; color: #8a4a20; }
+  .heart { position: fixed; z-index: 5; pointer-events: none; animation: rise 2.6s ease-out forwards; }
+  @keyframes rise { to { transform: translateY(-110vh) rotate(25deg); opacity: 0; } }
+</style>
+</head>
+<body>
+
+<div class="card" id="ask">
+  <div class="pets" id="pets"></div>
+  <h1>Benimle buluşmaya<br>gelmek ister misin? 🥺</h1>
+  <div class="buttons">
+    <button id="yes"><span class="ic dog"></span>Evet</button>
+    <button id="no" tabindex="-1"><span class="ic cat"></span>Hayır</button>
+  </div>
+</div>
+
+<div class="card" id="done">
+  <div class="pets" id="pets2"></div>
+  <h1>Yaşasınnn! 💛</h1>
+  <p>Biliyordum zaten 😌 Görüşürüz!</p>
+</div>
+
+<script>
+const DOG = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="20" cy="48" rx="14" ry="26" fill="#c98a2b" transform="rotate(18 20 48)"/>
+  <ellipse cx="80" cy="48" rx="14" ry="26" fill="#c98a2b" transform="rotate(-18 80 48)"/>
+  <circle cx="50" cy="50" r="34" fill="#eab04f"/>
+  <ellipse cx="50" cy="66" rx="20" ry="15" fill="#f8dca6"/>
+  <circle cx="38" cy="44" r="4.5" fill="#2b1a0e"/><circle cx="62" cy="44" r="4.5" fill="#2b1a0e"/>
+  <circle cx="39.5" cy="42.5" r="1.4" fill="#fff"/><circle cx="63.5" cy="42.5" r="1.4" fill="#fff"/>
+  <ellipse cx="50" cy="58" rx="7" ry="5" fill="#2b1a0e"/>
+  <path d="M50 63 Q50 70 43 70 M50 63 Q50 70 57 70" stroke="#2b1a0e" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <ellipse cx="50" cy="75" rx="5" ry="6" fill="#ff7b8a"/>
+</svg>`;
+
+const CAT = `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <path d="M18 40 L22 8 L44 26 Z" fill="#ef8a2b"/><path d="M82 40 L78 8 L56 26 Z" fill="#ef8a2b"/>
+  <path d="M24 32 L26 16 L38 26 Z" fill="#ffc0a8"/><path d="M76 32 L74 16 L62 26 Z" fill="#ffc0a8"/>
+  <ellipse cx="50" cy="55" rx="36" ry="32" fill="#f59a3c"/>
+  <path d="M42 26 L44 38 M50 24 L50 37 M58 26 L56 38" stroke="#b85a14" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M16 52 L28 54 M15 60 L27 60 M84 52 L72 54 M85 60 L73 60" stroke="#b85a14" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="50" cy="68" rx="16" ry="12" fill="#ffe3c4"/>
+  <ellipse cx="37" cy="50" rx="5" ry="6.5" fill="#5cae3a"/><ellipse cx="63" cy="50" rx="5" ry="6.5" fill="#5cae3a"/>
+  <ellipse cx="37" cy="50" rx="1.8" ry="5" fill="#1a1a1a"/><ellipse cx="63" cy="50" rx="1.8" ry="5" fill="#1a1a1a"/>
+  <path d="M46 61 L54 61 L50 66 Z" fill="#ff8fa0"/>
+  <path d="M50 66 Q50 71 45 71 M50 66 Q50 71 55 71" stroke="#6b3410" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  <path d="M30 66 L10 63 M30 70 L11 73 M70 66 L90 63 M70 70 L89 73" stroke="#6b3410" stroke-width="1.2"/>
+</svg>`;
+
+// Kart ve butonlardaki hayvanlar
+document.getElementById('pets').innerHTML = CAT + DOG + CAT;
+document.getElementById('pets2').innerHTML = CAT + CAT + DOG + CAT + CAT;
+document.querySelector('#yes .ic').innerHTML = DOG;
+document.querySelector('#no .ic').innerHTML = CAT;
+
+// Arka planda uçuşan köpek ve kediler
+for (let i = 0; i < 34; i++) {
+  const d = document.createElement('div');
+  d.className = 'floater';
+  const size = 40 + Math.random() * 55;
+  d.style.width = d.style.height = size + 'px';
+  d.style.left = Math.random() * 95 + 'vw';
+  d.style.top = Math.random() * 92 + 'vh';
+  d.style.animationDuration = (3 + Math.random() * 4) + 's';
+  d.style.animationDelay = (-Math.random() * 4) + 's';
+  d.innerHTML = i % 4 === 0 ? DOG : CAT;
+  d.firstChild.style.width = d.firstChild.style.height = '100%';
+  document.body.appendChild(d);
+}
+
+// HAYIR butonu: asla tıklanamaz
+const no = document.getElementById('no');
+const msgs = ['Hayır', 'Emin misin?', 'Yakalayamazsın 😜', 'Bence evet de', 'Olmaz öyle şey', 'Kedi kaçtı 🐱', 'Tekrar dene 😏'];
+let mi = 0;
+
+function flee(px, py) {
+  const r = no.getBoundingClientRect();
+  if (!no.classList.contains('running')) {
+    no.style.left = r.left + 'px'; no.style.top = r.top + 'px';
+    no.classList.add('running');
+  }
+  const W = innerWidth - r.width - 10, H = innerHeight - r.height - 10;
+  let x, y, tries = 0;
+  do {
+    x = 10 + Math.random() * W; y = 10 + Math.random() * H; tries++;
+  } while (Math.hypot(x + r.width/2 - px, y + r.height/2 - py) < 220 && tries < 50);
+  no.style.left = x + 'px'; no.style.top = y + 'px';
+  mi = (mi + 1) % msgs.length;
+  no.lastChild.textContent = msgs[mi];
+}
+
+function near(px, py) {
+  const r = no.getBoundingClientRect(), pad = 70;
+  return px > r.left - pad && px < r.right + pad && py > r.top - pad && py < r.bottom + pad;
+}
+
+document.addEventListener('mousemove', e => { if (near(e.clientX, e.clientY)) flee(e.clientX, e.clientY); });
+document.addEventListener('pointerdown', e => {
+  if (near(e.clientX, e.clientY)) { e.preventDefault(); flee(e.clientX, e.clientY); }
+}, true);
+document.addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  if (near(t.clientX, t.clientY)) { e.preventDefault(); flee(t.clientX, t.clientY); }
+}, { passive: false, capture: true });
+no.addEventListener('mouseenter', e => flee(e.clientX, e.clientY));
+no.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); flee(e.clientX, e.clientY); }, true);
+no.addEventListener('focus', () => no.blur());
+
+// EVET butonu
+document.getElementById('yes').addEventListener('click', () => {
+  document.getElementById('ask').style.display = 'none';
+  no.style.display = 'none';
+  document.getElementById('done').style.display = 'block';
+  for (let i = 0; i < 60; i++) {
+    setTimeout(() => {
+      const h = document.createElement('div');
+      h.className = 'heart';
+      const pick = Math.random();
+      if (pick < .3) h.textContent = '💛';
+      else { h.innerHTML = pick < .45 ? DOG : CAT; h.firstChild.style.width = h.firstChild.style.height = '100%'; }
+      const s = 30 + Math.random() * 40;
+      h.style.width = h.style.height = s + 'px';
+      h.style.fontSize = s + 'px';
+      h.style.left = Math.random() * 100 + 'vw';
+      h.style.top = '100vh';
+      document.body.appendChild(h);
+      setTimeout(() => h.remove(), 2700);
+    }, i * 90);
+  }
+});
+</script>
+</body>
+</html>
